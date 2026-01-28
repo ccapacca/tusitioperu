@@ -1,0 +1,116 @@
+# BACKEND - .htaccess
+# 
+# Archivo de seguridad para Apache en Hostinger
+# Coloca en: public_html/.htaccess
+
+# Activar RewriteEngine
+RewriteEngine On
+RewriteBase /
+
+# ==========================================
+# SEGURIDAD
+# ==========================================
+
+# Proteger archivos sensibles
+<FilesMatch "\.php$|\.phtml$|\.php3$|\.php4$|\.php5$|\.php6$|\.phps$|\.phar$|\.inc$">
+    Deny from all
+</FilesMatch>
+
+# Permitir solo archivos php en /api/
+RewriteCond %{REQUEST_URI} !^/api/
+RewriteCond %{REQUEST_FILENAME} \.php$ [NC]
+RewriteRule ^(.*)$ - [F,L]
+
+# Bloquear acceso a .htaccess
+<Files ".ht*">
+    Order Allow,Deny
+    Deny from all
+</Files>
+
+# Bloquear acceso a config.php (si está en raíz)
+<FilesMatch "^config\.php$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Bloquear acceso a directorios
+Options -Indexes
+
+# ==========================================
+# HEADERS DE SEGURIDAD
+# ==========================================
+
+# Prevenir XSS
+Header set X-XSS-Protection "1; mode=block"
+
+# Content Security Policy
+Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' *.vercel.app *.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:;"
+
+# Prevenir MIME sniffing
+Header set X-Content-Type-Options "nosniff"
+
+# Clickjacking protection
+Header set X-Frame-Options "SAMEORIGIN"
+
+# HTTPS
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# ==========================================
+# COMPRESIÓN
+# ==========================================
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/plain
+    AddOutputFilterByType DEFLATE text/xml
+    AddOutputFilterByType DEFLATE application/json
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE text/css
+</IfModule>
+
+# ==========================================
+# CACHE
+# ==========================================
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    
+    # Cache por 30 días
+    ExpiresByType text/html "access plus 30 days"
+    ExpiresByType text/plain "access plus 30 days"
+    ExpiresByType text/xml "access plus 30 days"
+    ExpiresByType application/json "access plus 30 days"
+    
+    # Imágenes por 60 días
+    ExpiresByType image/jpeg "access plus 60 days"
+    ExpiresByType image/gif "access plus 60 days"
+    ExpiresByType image/png "access plus 60 days"
+    ExpiresByType image/webp "access plus 60 days"
+    
+    # CSS y JS por 30 días
+    ExpiresByType text/css "access plus 30 days"
+    ExpiresByType application/javascript "access plus 30 days"
+    
+    # Default
+    ExpiresDefault "access plus 2 days"
+</IfModule>
+
+# ==========================================
+# CORS (si necesitas)
+# ==========================================
+
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "https://tusitio-peru.com"
+    Header set Access-Control-Allow-Methods "GET, POST, OPTIONS"
+    Header set Access-Control-Allow-Headers "Content-Type"
+</IfModule>
+
+# ==========================================
+# REESCRITURAS
+# ==========================================
+
+# Sin .php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^api/([a-zA-Z0-9_-]+)/?$ /api/$1.php [L]
